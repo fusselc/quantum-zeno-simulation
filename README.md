@@ -66,6 +66,8 @@ Expected qualitative result: for a total `π` rotation, `P(|1⟩)` starts near `
 
 ![Simulated final |1⟩ probability under repeated measurement and reset.](zeno_sweep.png)
 
+*Simulated final |1⟩ probability under repeated measurement and reset.*
+
 ## Scientific note
 
 The main Zeno model uses intermediate measurement followed by an unconditional `reset(0)`. Every shot is retained; no post-selection is performed. The reported probability is calculated from the final classical bit. This makes the suppression mechanism clear in a circuit simulator: each short segment has small transition probability, and repeated observation/re-preparation inhibits accumulation of amplitude in `|1⟩`. The anti-Zeno module is an educational contrast rather than a complete open-system derivation.
