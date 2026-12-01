@@ -5,7 +5,7 @@ Educational simulations of the **Quantum Zeno Effect** using Qiskit: frequent me
 ## What this repository demonstrates
 
 - **Free Rabi oscillation:** a qubit rotates from `|0⟩` toward `|1⟩` with no intermediate measurement.
-- **Quantum Zeno suppression:** frequent measurement plus reset/post-selection suppresses the transition.
+- **Quantum Zeno suppression:** frequent measurement plus reset suppresses the transition.
 - **Anti-Zeno-style contrast:** selected mid-circuit measurements without reset can preserve projected transitions.
 - **Decoherence comparison:** ideal circuits compared against T1/T2 thermal-relaxation noise using `qiskit-aer`.
 
@@ -66,7 +66,7 @@ Expected qualitative result: for a total `π` rotation, `P(|1⟩)` starts near `
 
 ## Scientific note
 
-The main Zeno model uses intermediate measurement followed by `reset(0)`. This makes the suppression mechanism clear in a circuit simulator: each short segment has small transition probability, and repeated observation/re-preparation inhibits accumulation of amplitude in `|1⟩`. The anti-Zeno module is an educational contrast rather than a complete open-system derivation.
+The main Zeno model uses intermediate measurement followed by an unconditional `reset(0)`. Every shot is retained; no post-selection is performed. The reported probability is calculated from the final classical bit. This makes the suppression mechanism clear in a circuit simulator: each short segment has small transition probability, and repeated observation/re-preparation inhibits accumulation of amplitude in `|1⟩`. The anti-Zeno module is an educational contrast rather than a complete open-system derivation.
 
 ## License
 

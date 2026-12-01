@@ -8,14 +8,12 @@ def main() -> None:
     print("Running Quantum Zeno Effect sweep...")
     print("Sweeping 0 to 50 intermediate measurements: 100 rotation steps, π total")
     measurement_counts, probabilities = zeno_sweep(n_steps=100, max_measurements=50, shots=4096)
-    print("
-Results:")
+    print("\nResults:")
     for measurements, probability in zip(measurement_counts, probabilities):
         bar = "█" * int(probability * 40)
         print(f"  {measurements:3d} measurements → P(|1⟩) = {probability:.3f} {bar}")
     plot_zeno_sweep(measurement_counts, probabilities, save_path="zeno_sweep.png")
-    print("
-Plot saved to zeno_sweep.png")
+    print("\nPlot saved to zeno_sweep.png")
 
 
 if __name__ == "__main__":
