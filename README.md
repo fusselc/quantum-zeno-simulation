@@ -57,12 +57,14 @@ python -m pytest tests/ -v
 ## Run experiments
 
 ```bash
-python experiments/run_zeno_sweep.py
-python experiments/run_anti_zeno.py
-python experiments/run_decoherence.py
+python -m experiments.run_zeno_sweep
+python -m experiments.run_anti_zeno
+python -m experiments.run_decoherence
 ```
 
 Expected qualitative result: for a total `π` rotation, `P(|1⟩)` starts near `1.0` with no intermediate measurements and drops toward `0.0` as the number of measurements increases.
+
+![Simulated final |1⟩ probability under repeated measurement and reset.](zeno_sweep.png)
 
 ## Scientific note
 
