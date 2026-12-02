@@ -20,3 +20,10 @@ jobs:
           cache: pip
       - run: python -m pip install -r requirements.txt
       - run: python -m pytest tests/ -v
+      - name: Smoke-run experiments
+        env:
+          MPLBACKEND: Agg
+        run: |
+          python -m experiments.run_zeno_sweep
+          python -m experiments.run_anti_zeno
+          python -m experiments.run_decoherence
