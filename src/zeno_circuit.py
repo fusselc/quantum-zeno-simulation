@@ -2,9 +2,9 @@
 
 The Quantum Zeno Effect (QZE) is the inhibition of quantum evolution by
 frequent observation. In this educational model, a single qubit is rotated
-from |0> toward |1> using small Ry rotations. Intermediate measurements are
-followed by reset operations to model post-selection / re-preparation into
-|0>, making the suppression visually clear and reproducible on a simulator.
+from |0> toward |1> using small Ry rotations. Each intermediate measurement
+is followed by an unconditional reset to |0>; every shot is retained, and
+the reported probability comes from the final classical bit.
 """
 from __future__ import annotations
 

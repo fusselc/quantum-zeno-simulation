@@ -10,8 +10,7 @@ def main() -> None:
     for label, probability in zip(data["labels"], data["probabilities"]):
         print(f"  {label:>11s} → P(|1⟩) = {probability:.3f}")
     plot_anti_zeno(data, save_path="anti_zeno.png")
-    print("
-Plot saved to anti_zeno.png")
+    print("\nPlot saved to anti_zeno.png")
 
 
 if __name__ == "__main__":
