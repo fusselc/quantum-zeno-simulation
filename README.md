@@ -1,5 +1,7 @@
 # Quantum Zeno Effect Simulation
 
+[![CI](https://github.com/fusselc/quantum-zeno-simulation/actions/workflows/ci.yml/badge.svg)](https://github.com/fusselc/quantum-zeno-simulation/actions/workflows/ci.yml)
+
 Educational simulations of the **Quantum Zeno Effect** using Qiskit: frequent measurement inhibits quantum state evolution.
 
 ## What this repository demonstrates
@@ -34,8 +36,10 @@ quantum-zeno-simulation/
 
 ## Setup
 
+Python 3.12 is the CI-tested version. Use the commands below from the repository root.
+
 ```bash
-git clone https://github.com/FusselChris/quantum-zeno-simulation.git
+git clone https://github.com/fusselc/quantum-zeno-simulation.git
 cd quantum-zeno-simulation
 python -m venv venv
 source venv/bin/activate
@@ -70,7 +74,11 @@ Expected qualitative result: for a total `π` rotation, `P(|1⟩)` starts near `
 
 ## Scientific note
 
-The main Zeno model uses intermediate measurement followed by an unconditional `reset(0)`. Every shot is retained; no post-selection is performed. The reported probability is calculated from the final classical bit. This makes the suppression mechanism clear in a circuit simulator: each short segment has small transition probability, and repeated observation/re-preparation inhibits accumulation of amplitude in `|1⟩`. The anti-Zeno module is an educational contrast rather than a complete open-system derivation.
+The main Zeno model uses intermediate measurement followed by an unconditional `reset(0)`. Every shot is retained; no post-selection is performed. The reported probability is calculated from the final classical bit. This makes the suppression mechanism clear in a circuit simulator: each short segment has small transition probability, and repeated observation/re-preparation inhibits accumulation of amplitude in `|1⟩`. For this reset protocol, if the final segment has $k$ out of $N$ total rotation steps at total angle $\theta$, its ideal transition probability is $\sin^2(k\theta/(2N))$. This is not a measurement-only survival probability or evidence of experimental suppression on physical hardware. The anti-Zeno module is an educational contrast rather than a complete open-system derivation. The sweep returns even measurement counts and the requested endpoint if odd. Results are simulated using finite shots; For the underlying measurement-induced effect rather than this specific reset model, see the [original Zeno-effect paper](https://doi.org/10.1063/1.523304).
+
+## Project status
+
+The Python experiments are the runnable entry points today. The notebooks are introductory placeholders; use the scripts above for results. Future work includes independent analytic validation and uncertainty estimates.
 
 ## License
 
