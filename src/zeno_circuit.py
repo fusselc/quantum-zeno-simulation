@@ -92,9 +92,10 @@ def zeno_sweep(
     shots: int = 4096,
 ) -> tuple[list[int], list[float]]:
     """Sweep intermediate-measurement count and return P(|1>) values."""
-    if max_measurements < 0:
-        raise ValueError("max_measurements must be non-negative")
+    _validate_inputs(n_steps, max_measurements, shots)
     measurement_counts = list(range(0, max_measurements + 1, 2))
+    if measurement_counts[-1] != max_measurements:
+        measurement_counts.append(max_measurements)
     probabilities = [
         run_zeno(n_steps, n_meas, rotation_angle=rotation_angle, shots=shots)
         for n_meas in measurement_counts

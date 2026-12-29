@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from src.zeno_circuit import build_zeno_circuit, run_zeno
+from src.zeno_circuit import build_zeno_circuit, run_zeno, zeno_sweep
 
 
 def test_circuit_has_one_qubit():
@@ -41,3 +41,14 @@ def test_circuit_structure_with_measurements():
 def test_invalid_measurement_count_raises():
     with pytest.raises(ValueError):
         build_zeno_circuit(10, 10)
+
+
+def test_sweep_includes_requested_odd_endpoint():
+    counts, probabilities = zeno_sweep(n_steps=8, max_measurements=3, shots=32)
+    assert counts == [0, 2, 3]
+    assert len(probabilities) == len(counts)
+
+
+def test_sweep_rejects_invalid_endpoint():
+    with pytest.raises(ValueError, match="less than n_steps"):
+        zeno_sweep(n_steps=5, max_measurements=5, shots=32)
