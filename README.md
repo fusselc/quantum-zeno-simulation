@@ -4,15 +4,16 @@
 
 Educational simulations of the **Quantum Zeno Effect** using Qiskit: frequent measurement inhibits quantum state evolution.
 
-![Simulated final |1⟩ probability under repeated measurement and reset.](zeno_sweep.png)
+![Simulated final |1⟩ probability under repeated measurement, with measurement plus reset for comparison.](zeno_sweep.png)
 
-*Simulated final |1⟩ probability under repeated measurement and reset.*
+*Simulated final |1⟩ probability under repeated measurement, with measurement plus reset for comparison.*
 
 ## What this repository demonstrates
 
 - **Free Rabi oscillation:** a qubit rotates from `|0⟩` toward `|1⟩` with no intermediate measurement.
-- **Quantum Zeno suppression:** frequent measurement plus reset suppresses the transition.
-- **Anti-Zeno-style contrast:** selected mid-circuit measurements without reset can preserve projected transitions.
+- **Quantum Zeno suppression:** frequent measurement alone suppresses the transition.
+- **Reset comparison:** resetting the qubit after each measurement is a different process that overstates the suppression.
+- **Measurement placement:** the same measurements at uneven steps change how much of the transition survives.
 - **Decoherence comparison:** ideal circuits compared against T1/T2 thermal-relaxation noise using `qiskit-aer`.
 
 ## Repository layout
@@ -22,12 +23,14 @@ quantum-zeno-simulation/
 ├── src/
 │   ├── zeno_circuit.py
 │   ├── rabi_oscillation.py
-│   ├── anti_zeno.py
+│   ├── measurement_placement.py
+│   ├── anti_zeno.py              # old names for measurement_placement
 │   ├── decoherence.py
 │   └── visualization.py
 ├── experiments/
 │   ├── run_zeno_sweep.py
-│   ├── run_anti_zeno.py
+│   ├── run_measurement_placement.py
+│   ├── run_anti_zeno.py          # old name for run_measurement_placement
 │   └── run_decoherence.py
 ├── notebooks/
 │   ├── zeno_tutorial.ipynb
@@ -62,17 +65,17 @@ On Windows PowerShell, activate with:
 python -m pytest tests/ -v
 ```
 
-The tests compare the ideal reset-based Zeno circuit and free Rabi evolution with the analytic formulas in the scientific note. Anti-Zeno checks use the corresponding projective-measurement formula. Noisy circuits are compared with the ideal simulator under weak default noise, because the closed-form reset formula does not include T1/T2 relaxation.
+The tests compare the ideal Zeno circuits (with and without reset), free Rabi evolution and the measurement-placement runs with the analytic formulas in the scientific note, within shot noise at a fixed seed. Noisy circuits are compared with the ideal simulator under weak default noise, because those formulas do not include T1/T2 relaxation.
 
 ## Run experiments
 
 ```bash
 python -m experiments.run_zeno_sweep
-python -m experiments.run_anti_zeno
+python -m experiments.run_measurement_placement
 python -m experiments.run_decoherence
 ```
 
-Expected qualitative result: for a total `π` rotation, `P(|1⟩)` starts near `1.0` with no intermediate measurements and drops toward `0.0` as the number of measurements increases.
+Expected qualitative result: for a total `π` rotation, `P(|1⟩)` starts near `1.0` with no intermediate measurements and falls to about `0.18` at 10 evenly spaced measurements and `0.05` at 50.
 
 ## Notebooks
 
@@ -83,18 +86,37 @@ pip install jupyter
 jupyter notebook notebooks/
 ```
 
-- `notebooks/zeno_tutorial.ipynb` walks through free evolution, reset-based suppression, and the analytic formula.
-- `notebooks/results_analysis.ipynb` reruns the three experiment modules and compares ideal reset-model probabilities with the documented formula.
+- `notebooks/zeno_tutorial.ipynb` walks through free evolution, suppression by measurement, the analytic formula, and the reset comparison.
+- `notebooks/results_analysis.ipynb` reruns the three experiment modules and compares ideal probabilities with the documented formulas.
 
 The experiment scripts remain the reference entry points for the published sweep plot.
 
 ## Scientific note
 
-The main Zeno model uses intermediate measurement followed by an unconditional `reset(0)`. Every shot is retained; no post-selection is performed. The reported probability is calculated from the final classical bit. This makes the suppression mechanism clear in a circuit simulator: each short segment has small transition probability, and repeated observation/re-preparation inhibits accumulation of amplitude in `|1⟩`. For this reset protocol, if the final segment has $k$ out of $N$ total rotation steps at total angle $\theta$, its ideal transition probability is $\sin^2(k\theta/(2N))$. This is not a measurement-only survival probability or evidence of experimental suppression on physical hardware. The anti-Zeno module is an educational contrast rather than a complete open-system derivation. The sweep returns even measurement counts and the requested endpoint if odd. Results are simulated using finite shots. For the underlying measurement-induced effect rather than this specific reset model, see the [original Zeno-effect paper](https://doi.org/10.1063/1.523304).
+A qubit starts in `|0⟩` and is rotated by a total angle $\theta$, split by $M$ evenly spaced measurements into $n = M + 1$ segments. The final readout closes the last segment. Every shot is retained; no post-selection is performed. The reported probability is calculated from the final classical bit.
+
+**Measurement only (the main model).** A measurement removes the superposition but leaves the qubit in the state it reads, so a shot that reads 1 carries on from `|1⟩`. In Bloch-sphere terms, a segment of angle $\phi$ followed by a measurement multiplies $\langle Z\rangle$ by $\cos\phi$. After all segments:
+
+$$P(1) = \frac{1 - \prod_j \cos\phi_j}{2} \quad\xrightarrow{\;\phi_j = \theta/n\;}\quad \frac{1 - \cos^n(\theta/n)}{2} \approx \frac{\theta^2}{4n} \text{ for large } n$$
+
+Free evolution is $n = 1$, which gives $\sin^2(\theta/2)$. When $n$ does not divide the number of rotation steps, segments differ by one step and the product form is the exact one. For $\theta = \pi$ this is the formula tested with trapped ions by [Itano et al. (1990)](https://doi.org/10.1103/PhysRevA.41.2295), who also count the final measurement in $n$.
+
+**Measurement plus reset (comparison only).** Passing `reset=True` puts the qubit back in `|0⟩` after every intermediate measurement. This is a different process: it erases transitions that already happened, so only the last segment matters. If that segment has $k$ of $N$ rotation steps, $P(1) = \sin^2(k\theta/(2N))$, which falls as $1/n^2$ instead of $1/n$ and overstates the effect of measurement.
+
+| Intermediate measurements (100 steps, $\theta = \pi$) | 0 | 2 | 10 | 20 | 50 |
+| --- | --- | --- | --- | --- | --- |
+| Exact $P(1)$, measurement only | 1.000 | 0.438 | 0.183 | 0.106 | 0.047 |
+| Exact $P(1)$, measurement plus reset | 1.000 | 0.245 | 0.020 | 0.004 | 0.0002 |
+
+**Survival is a third quantity.** The probability that every readout, including the last, gives 0 is $\cos^{2n}(\theta/(2n))$ for equal segments. It is not $1 - P(1)$, because a shot can flip to `|1⟩` and back. The scripts do not report it.
+
+**Measurement placement is not the Anti-Zeno Effect.** That experiment (formerly named `anti_zeno`) moves the same measurements to chosen steps. For a total rotation of up to $\pi$, no schedule gives a larger $P(1)$ than free evolution, so nothing is sped up. The [Anti-Zeno Effect](https://doi.org/10.1038/35014537) is faster decay under frequent measurement, usually studied in systems that decay into many states rather than in a single driven qubit.
+
+These are ideal finite-shot simulations, not evidence of suppression on physical hardware. The sweep returns even measurement counts and the requested endpoint if odd. The effect was named in [Misra and Sudarshan (1977)](https://doi.org/10.1063/1.523304).
 
 ## Project status
 
-The Python experiments are the runnable entry points today. The notebooks call the same modules and can be executed from the repository root. Tests now include analytic checks for the ideal reset model, free Rabi oscillation, and the measurement-without-reset anti-Zeno contrast. Uncertainty estimates beyond shot noise are still future work.
+The Python experiments are the runnable entry points today. The notebooks call the same modules and can be executed from the repository root. Tests include analytic checks for both Zeno protocols, free Rabi oscillation, and measurement placement. Uncertainty estimates beyond shot noise are still future work.
 
 ## License
 

@@ -2,9 +2,15 @@
 
 The Quantum Zeno Effect (QZE) is the inhibition of quantum evolution by
 frequent observation. In this educational model, a single qubit is rotated
-from |0> toward |1> using small Ry rotations. Each intermediate measurement
-is followed by an unconditional reset to |0>; every shot is retained, and
-the reported probability comes from the final classical bit.
+from |0> toward |1> using small Ry rotations, interrupted by projective
+measurements. A measurement leaves the qubit in the state it reads: a shot
+that reads 1 stays in |1> and keeps evolving from there. Every shot is
+retained, and the reported probability comes from the final classical bit.
+
+With ``reset=True`` each intermediate measurement is followed by a reset to
+|0>. That is a different process, kept only for comparison: it erases every
+transition that already happened, so the result depends on the last segment
+alone and overstates the suppression caused by measurement.
 """
 from __future__ import annotations
 
@@ -29,6 +35,7 @@ def build_zeno_circuit(
     n_steps: int,
     n_measurements: int,
     rotation_angle: float = np.pi,
+    reset: bool = False,
 ) -> QuantumCircuit:
     """Build a single-qubit Zeno-effect circuit.
 
@@ -38,6 +45,8 @@ def build_zeno_circuit(
             evolution with only the final measurement.
         rotation_angle: Total intended rotation angle. ``pi`` maps |0> to |1>
             under free Ry evolution.
+        reset: Reset the qubit to |0> after each intermediate measurement.
+            Off by default; see the module docstring.
 
     Returns:
         A Qiskit ``QuantumCircuit`` with one qubit and one classical bit.
@@ -62,7 +71,8 @@ def build_zeno_circuit(
             if segment < n_measurements:
                 qc.barrier()
                 qc.measure(0, 0)
-                qc.reset(0)
+                if reset:
+                    qc.reset(0)
 
     qc.barrier()
     qc.measure(0, 0)
@@ -75,10 +85,11 @@ def run_zeno(
     rotation_angle: float = np.pi,
     shots: int = 4096,
     seed_simulator: int | None = 12345,
+    reset: bool = False,
 ) -> float:
     """Execute the Zeno experiment and return the transition probability P(|1>)."""
     _validate_inputs(n_steps, n_measurements, shots)
-    circuit = build_zeno_circuit(n_steps, n_measurements, rotation_angle)
+    circuit = build_zeno_circuit(n_steps, n_measurements, rotation_angle, reset)
     simulator = AerSimulator(seed_simulator=seed_simulator)
     result = simulator.run(circuit, shots=shots).result()
     counts = result.get_counts()
@@ -90,6 +101,7 @@ def zeno_sweep(
     max_measurements: int = 50,
     rotation_angle: float = np.pi,
     shots: int = 4096,
+    reset: bool = False,
 ) -> tuple[list[int], list[float]]:
     """Sweep intermediate-measurement count and return P(|1>) values."""
     _validate_inputs(n_steps, max_measurements, shots)
@@ -97,7 +109,7 @@ def zeno_sweep(
     if measurement_counts[-1] != max_measurements:
         measurement_counts.append(max_measurements)
     probabilities = [
-        run_zeno(n_steps, n_meas, rotation_angle=rotation_angle, shots=shots)
+        run_zeno(n_steps, n_meas, rotation_angle=rotation_angle, shots=shots, reset=reset)
         for n_meas in measurement_counts
     ]
     return measurement_counts, probabilities

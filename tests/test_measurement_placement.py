@@ -1,11 +1,16 @@
 import numpy as np
 import pytest
 
-from src.anti_zeno import anti_zeno_sweep, build_anti_zeno_circuit, run_anti_zeno
+from src import anti_zeno
+from src.measurement_placement import (
+    build_measurement_placement_circuit,
+    measurement_placement_sweep,
+    run_measurement_placement,
+)
 from src.rabi_oscillation import run_rabi
 
 
-def _ideal_anti_zeno_probability(
+def _ideal_placement_probability(
     n_steps: int,
     measurement_positions: list[int],
     rotation_angle: float = np.pi,
@@ -44,48 +49,48 @@ def _shot_tolerance(probability: float, shots: int, n_sigma: float = 6.0) -> flo
     return n_sigma * std + 1.0 / shots
 
 
-def test_anti_zeno_circuit_contains_measurement():
-    qc = build_anti_zeno_circuit(20, [10])
+def test_placement_circuit_contains_measurement():
+    qc = build_measurement_placement_circuit(20, [10])
     ops = [inst.operation.name for inst in qc.data]
     assert "measure" in ops
     assert "reset" not in ops
 
 
-def test_unmeasured_anti_zeno_matches_rabi():
+def test_unmeasured_placement_matches_rabi():
     shots = 8192
-    anti = run_anti_zeno(n_steps=100, measurement_positions=[], shots=shots)
+    unmeasured = run_measurement_placement(n_steps=100, measurement_positions=[], shots=shots)
     rabi = run_rabi(100, np.pi, shots=shots)
-    assert anti == pytest.approx(rabi, abs=1e-12)
-    assert anti == pytest.approx(1.0, abs=_shot_tolerance(1.0, shots))
+    assert unmeasured == pytest.approx(rabi, abs=1e-12)
+    assert unmeasured == pytest.approx(1.0, abs=_shot_tolerance(1.0, shots))
 
 
 @pytest.mark.parametrize("position", [0, 24, 49, 50, 74, 99])
 def test_single_measurement_matches_projective_formula(position):
     shots = 8192
-    simulated = run_anti_zeno(n_steps=100, measurement_positions=[position], shots=shots)
-    ideal = _ideal_anti_zeno_probability(100, [position])
+    simulated = run_measurement_placement(n_steps=100, measurement_positions=[position], shots=shots)
+    ideal = _ideal_placement_probability(100, [position])
     assert simulated == pytest.approx(ideal, abs=_shot_tolerance(ideal, shots))
 
 
 def test_two_measurements_match_projective_formula():
     shots = 8192
     positions = [25, 50]
-    simulated = run_anti_zeno(n_steps=100, measurement_positions=positions, shots=shots)
-    ideal = _ideal_anti_zeno_probability(100, positions)
+    simulated = run_measurement_placement(n_steps=100, measurement_positions=positions, shots=shots)
+    ideal = _ideal_placement_probability(100, positions)
     assert simulated == pytest.approx(ideal, abs=_shot_tolerance(ideal, shots))
 
 
 def test_midpoint_measurement_differs_from_reset_suppression():
     shots = 4096
-    anti = run_anti_zeno(n_steps=100, measurement_positions=[50], shots=shots)
+    midpoint = run_measurement_placement(n_steps=100, measurement_positions=[50], shots=shots)
     # Midpoint projection without reset leaves about half the shots in |1>.
-    assert anti == pytest.approx(0.5, abs=_shot_tolerance(0.5, shots))
-    assert anti > 0.3
+    assert midpoint == pytest.approx(0.5, abs=_shot_tolerance(0.5, shots))
+    assert midpoint > 0.3
 
 
-def test_anti_zeno_sweep_matches_analytic_values():
+def test_placement_sweep_matches_analytic_values():
     shots = 2048
-    data = anti_zeno_sweep(n_steps=40, shots=shots)
+    data = measurement_placement_sweep(n_steps=40, shots=shots)
     assert data["labels"] == ["none", "early", "midpoint", "late", "quarter+mid"]
     assert len(data["probabilities"]) == len(data["labels"])
 
@@ -97,12 +102,29 @@ def test_anti_zeno_sweep_matches_analytic_values():
         "quarter+mid": [10, 20],
     }
     for label, probability in zip(data["labels"], data["probabilities"]):
-        ideal = _ideal_anti_zeno_probability(40, strategies[label])
+        ideal = _ideal_placement_probability(40, strategies[label])
         assert probability == pytest.approx(ideal, abs=_shot_tolerance(ideal, shots))
 
 
-def test_anti_zeno_rejects_invalid_positions():
+def test_placement_rejects_invalid_positions():
     with pytest.raises(ValueError, match="out of range"):
-        build_anti_zeno_circuit(10, [10])
+        build_measurement_placement_circuit(10, [10])
     with pytest.raises(ValueError, match="shots must be positive"):
-        run_anti_zeno(n_steps=10, measurement_positions=[5], shots=0)
+        run_measurement_placement(n_steps=10, measurement_positions=[5], shots=0)
+
+
+@pytest.mark.parametrize("rotation_angle", [np.pi / 2, np.pi])
+@pytest.mark.parametrize("positions", [[25], [50], [75], [25, 50], [10, 50, 90]])
+def test_measuring_never_beats_free_evolution(positions, rotation_angle):
+    """Anti-Zeno behaviour would need a larger P(|1>) than free evolution."""
+    shots = 4096
+    measured = run_measurement_placement(100, positions, rotation_angle, shots=shots)
+    free = float(np.sin(rotation_angle / 2) ** 2)
+    assert _ideal_placement_probability(100, positions, rotation_angle) < free
+    assert measured < free
+
+
+def test_old_anti_zeno_names_still_work():
+    assert anti_zeno.build_anti_zeno_circuit is build_measurement_placement_circuit
+    assert anti_zeno.run_anti_zeno is run_measurement_placement
+    assert anti_zeno.anti_zeno_sweep is measurement_placement_sweep
