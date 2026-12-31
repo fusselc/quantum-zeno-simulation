@@ -96,20 +96,41 @@ def run_zeno(
     return counts.get("1", 0) / shots
 
 
+def _point_seed(seed_simulator: int | None, n_measurements: int, reset: bool) -> int | None:
+    """Derive a separate, reproducible simulator seed for one point of a sweep."""
+    if seed_simulator is None:
+        return None
+    entropy = [seed_simulator, n_measurements, int(reset)]
+    return int(np.random.SeedSequence(entropy).generate_state(1)[0] >> 1)
+
+
 def zeno_sweep(
     n_steps: int = 100,
     max_measurements: int = 50,
     rotation_angle: float = np.pi,
     shots: int = 4096,
     reset: bool = False,
+    seed_simulator: int | None = 12345,
 ) -> tuple[list[int], list[float]]:
-    """Sweep intermediate-measurement count and return P(|1>) values."""
+    """Sweep intermediate-measurement count and return P(|1>) values.
+
+    Each point gets its own seed derived from ``seed_simulator``. Reusing one
+    seed would feed every circuit the same random numbers, so neighbouring
+    points would drift above or below the exact curve together.
+    """
     _validate_inputs(n_steps, max_measurements, shots)
     measurement_counts = list(range(0, max_measurements + 1, 2))
     if measurement_counts[-1] != max_measurements:
         measurement_counts.append(max_measurements)
     probabilities = [
-        run_zeno(n_steps, n_meas, rotation_angle=rotation_angle, shots=shots, reset=reset)
+        run_zeno(
+            n_steps,
+            n_meas,
+            rotation_angle=rotation_angle,
+            shots=shots,
+            seed_simulator=_point_seed(seed_simulator, n_meas, reset),
+            reset=reset,
+        )
         for n_meas in measurement_counts
     ]
     return measurement_counts, probabilities
