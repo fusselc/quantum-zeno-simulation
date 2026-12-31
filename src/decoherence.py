@@ -15,6 +15,9 @@ def create_noise_model(
 ) -> NoiseModel:
     """Create a one-qubit thermal-relaxation noise model.
 
+    Noise acts on the Ry gates, and on resets where a circuit has them.
+    Measurements are treated as instantaneous and error-free.
+
     Args:
         t1: Energy relaxation time in seconds.
         t2: Dephasing time in seconds. Must be <= 2*T1 for the Aer model.
@@ -37,9 +40,10 @@ def run_noisy_zeno(
     t2: float = 30e-6,
     gate_time: float = 50e-9,
     seed_simulator: int | None = 12345,
+    reset: bool = False,
 ) -> float:
     """Run the Zeno circuit with T1/T2 noise and return P(|1>)."""
-    circuit = build_zeno_circuit(n_steps, n_measurements, rotation_angle)
+    circuit = build_zeno_circuit(n_steps, n_measurements, rotation_angle, reset)
     noise_model = create_noise_model(t1=t1, t2=t2, gate_time=gate_time)
     simulator = AerSimulator(noise_model=noise_model, seed_simulator=seed_simulator)
     result = simulator.run(circuit, shots=shots).result()

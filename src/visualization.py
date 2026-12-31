@@ -16,11 +16,23 @@ def plot_zeno_sweep(
     measurement_counts: list[int],
     probabilities: list[float],
     save_path: str = "zeno_sweep.png",
+    reset_probabilities: list[float] | None = None,
 ) -> None:
-    """Plot transition probability P(|1>) vs intermediate measurement count."""
+    """Plot transition probability P(|1>) vs intermediate measurement count.
+
+    ``reset_probabilities`` adds the measure-and-reset comparison curve.
+    """
     path = _prepare_path(save_path)
     fig, ax = plt.subplots(figsize=(8, 5))
-    ax.plot(measurement_counts, probabilities, "o-", linewidth=2, label="Measured evolution")
+    ax.plot(measurement_counts, probabilities, "o-", linewidth=2, label="Measurement only")
+    if reset_probabilities is not None:
+        ax.plot(
+            measurement_counts,
+            reset_probabilities,
+            "s--",
+            alpha=0.7,
+            label="Measurement + reset (comparison)",
+        )
     ax.set_xlabel("Number of Intermediate Measurements")
     ax.set_ylabel("P(|1⟩) — Transition Probability")
     ax.set_title("Quantum Zeno Effect")
@@ -61,11 +73,11 @@ def plot_rabi_vs_zeno(
     plt.close(fig)
 
 
-def plot_anti_zeno(
+def plot_measurement_placement(
     data: dict[str, list[float] | list[str]],
-    save_path: str = "anti_zeno.png",
+    save_path: str = "measurement_placement.png",
 ) -> None:
-    """Plot the anti-Zeno-style measurement-placement comparison."""
+    """Plot the measurement-placement comparison."""
     path = _prepare_path(save_path)
     labels = data["labels"]
     probabilities = data["probabilities"]
@@ -73,12 +85,16 @@ def plot_anti_zeno(
     ax.bar(labels, probabilities)
     ax.set_xlabel("Measurement Strategy")
     ax.set_ylabel("P(|1⟩)")
-    ax.set_title("Anti-Zeno-Style Measurement Placement")
+    ax.set_title("Measurement Placement Without Reset")
     ax.set_ylim(0, 1.05)
     ax.grid(True, axis="y", alpha=0.3)
     plt.tight_layout()
     plt.savefig(path, dpi=150)
     plt.close(fig)
+
+
+# Old name, kept so existing imports work.
+plot_anti_zeno = plot_measurement_placement
 
 
 def plot_noisy_comparison(

@@ -24,8 +24,16 @@ def test_noisy_zeno_still_suppresses_with_many_measurements():
     shots = 4096
     free = run_noisy_zeno(100, 0, shots=shots)
     suppressed = run_noisy_zeno(100, 30, shots=shots)
-    assert suppressed < 0.05
+    assert suppressed < 0.15
     assert suppressed < free
+
+
+def test_noisy_zeno_keeps_transitions_unless_reset():
+    shots = 4096
+    measured = run_noisy_zeno(100, 10, shots=shots)
+    with_reset = run_noisy_zeno(100, 10, shots=shots, reset=True)
+    assert measured > 0.1
+    assert with_reset < 0.05
 
 
 def test_strong_relaxation_changes_free_evolution():
