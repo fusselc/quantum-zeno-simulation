@@ -4,9 +4,9 @@
 
 Educational simulations of the **Quantum Zeno Effect** using Qiskit: frequent measurement inhibits quantum state evolution.
 
-![Simulated final |1⟩ probability under repeated measurement, with measurement plus reset for comparison.](zeno_sweep.png)
+![Top: simulated final |1⟩ probability against the number of intermediate measurements, on the exact curves for measurement only and measurement plus reset. Bottom: simulated minus exact for measurement only, with error bars.](zeno_sweep.png)
 
-*Simulated final |1⟩ probability under repeated measurement, with measurement plus reset for comparison.*
+*Simulated final |1⟩ probability (points, 4096 shots each) on the exact result (lines), with measurement plus reset for comparison. Error bars are 95% Wilson intervals for shot noise. In the top panel most are smaller than the markers, so the lower panel enlarges the difference from the exact curve for measurement only.*
 
 ## What this repository demonstrates
 
@@ -26,6 +26,7 @@ quantum-zeno-simulation/
 │   ├── measurement_placement.py
 │   ├── anti_zeno.py              # old names for measurement_placement
 │   ├── decoherence.py
+│   ├── analysis.py               # exact probabilities and shot-noise intervals
 │   └── visualization.py
 ├── experiments/
 │   ├── run_zeno_sweep.py
@@ -65,7 +66,7 @@ On Windows PowerShell, activate with:
 python -m pytest tests/ -v
 ```
 
-The tests compare the ideal Zeno circuits (with and without reset), free Rabi evolution and the measurement-placement runs with the analytic formulas in the scientific note, within shot noise at a fixed seed. Noisy circuits are compared with the ideal simulator under weak default noise, because those formulas do not include T1/T2 relaxation.
+The tests compare the ideal Zeno circuits (with and without reset), free Rabi evolution and the measurement-placement runs with the analytic formulas in the scientific note, within shot noise at fixed seeds. Noisy circuits are compared with the ideal simulator under weak default noise, because those formulas do not include T1/T2 relaxation.
 
 ## Run experiments
 
@@ -110,13 +111,15 @@ Free evolution is $n = 1$, which gives $\sin^2(\theta/2)$. When $n$ does not div
 
 **Survival is a third quantity.** The probability that every readout, including the last, gives 0 is $\cos^{2n}(\theta/(2n))$ for equal segments. It is not $1 - P(1)$, because a shot can flip to `|1⟩` and back. The scripts do not report it.
 
+**Error bars.** Each point is a fraction of independent shots, so its only uncertainty is binomial shot noise. The plot shows 95% Wilson score intervals, which keep a sensible width when every shot, or no shot, reads 1; the usual $\sqrt{p(1-p)/\text{shots}}$ is zero there. About 1 point in 20 should miss the exact value by chance. Every point in the sweep has its own random seed, because circuits that share a seed share random numbers and their errors then move together.
+
 **Measurement placement is not the Anti-Zeno Effect.** That experiment (formerly named `anti_zeno`) moves the same measurements to chosen steps. For a total rotation of up to $\pi$, no schedule gives a larger $P(1)$ than free evolution, so nothing is sped up. The [Anti-Zeno Effect](https://doi.org/10.1038/35014537) is faster decay under frequent measurement, usually studied in systems that decay into many states rather than in a single driven qubit.
 
 These are ideal finite-shot simulations, not evidence of suppression on physical hardware. The sweep returns even measurement counts and the requested endpoint if odd. The effect was named in [Misra and Sudarshan (1977)](https://doi.org/10.1063/1.523304).
 
 ## Project status
 
-The Python experiments are the runnable entry points today. The notebooks call the same modules and can be executed from the repository root. Tests include analytic checks for both Zeno protocols, free Rabi oscillation, and measurement placement. Uncertainty estimates beyond shot noise are still future work.
+The Python experiments are the runnable entry points today. The notebooks call the same modules and can be executed from the repository root. Tests include analytic checks for both Zeno protocols, free Rabi oscillation, and measurement placement. The sweep plot shows shot-noise error bars; uncertainty estimates beyond shot noise are still future work.
 
 ## License
 

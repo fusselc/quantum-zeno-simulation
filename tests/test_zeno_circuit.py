@@ -1,6 +1,7 @@
 import numpy as np
 import pytest
 
+from src import zeno_circuit
 from src.zeno_circuit import build_zeno_circuit, run_zeno, zeno_sweep
 
 
@@ -162,3 +163,29 @@ def test_sweep_includes_requested_odd_endpoint():
 def test_sweep_rejects_invalid_endpoint():
     with pytest.raises(ValueError, match="less than n_steps"):
         zeno_sweep(n_steps=5, max_measurements=5, shots=32)
+
+
+def test_sweep_points_use_separate_reproducible_seeds(monkeypatch):
+    seeds = []
+
+    def fake_run(*args, seed_simulator, **kwargs):
+        seeds.append(seed_simulator)
+        return 0.0
+
+    monkeypatch.setattr(zeno_circuit, "run_zeno", fake_run)
+    zeno_sweep(max_measurements=50)
+    zeno_sweep(max_measurements=50, reset=True)
+    assert len(set(seeds)) == len(seeds)
+
+    first = list(seeds)
+    zeno_sweep(max_measurements=50)
+    assert seeds[len(first) :] == first[: len(first) // 2]
+
+
+def test_sweep_without_seed_leaves_every_point_unseeded(monkeypatch):
+    seeds = []
+    monkeypatch.setattr(
+        zeno_circuit, "run_zeno", lambda *a, seed_simulator, **k: seeds.append(seed_simulator)
+    )
+    zeno_sweep(max_measurements=4, seed_simulator=None)
+    assert seeds == [None, None, None]

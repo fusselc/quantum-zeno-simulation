@@ -4,6 +4,13 @@ from __future__ import annotations
 from pathlib import Path
 
 import matplotlib.pyplot as plt
+import numpy as np
+
+from .analysis import exact_zeno_probability, wilson_interval
+
+# Distinguishable with common colour-vision deficiencies.
+MEASUREMENT_COLOR = "#257de0"
+RESET_COLOR = "#f47230"
 
 
 def _prepare_path(save_path: str) -> Path:
@@ -12,37 +19,104 @@ def _prepare_path(save_path: str) -> Path:
     return path
 
 
+def _error_bars(probabilities: list[float], shots: int) -> np.ndarray:
+    """Return 95% Wilson intervals as the distances below and above each point."""
+    observed = np.asarray(probabilities, dtype=float)
+    intervals = np.array([wilson_interval(p, shots) for p in observed])
+    return np.array([observed - intervals[:, 0], intervals[:, 1] - observed])
+
+
 def plot_zeno_sweep(
     measurement_counts: list[int],
     probabilities: list[float],
     save_path: str = "zeno_sweep.png",
     reset_probabilities: list[float] | None = None,
+    shots: int | None = None,
+    n_steps: int | None = None,
+    rotation_angle: float = np.pi,
 ) -> None:
     """Plot transition probability P(|1>) vs intermediate measurement count.
 
-    ``reset_probabilities`` adds the measure-and-reset comparison curve.
+    Args:
+        measurement_counts: Intermediate measurement count of each point.
+        probabilities: Simulated P(|1>) for measurement only.
+        save_path: Where to write the figure.
+        reset_probabilities: Adds the measure-and-reset comparison series.
+        shots: Shots behind each point. Adds 95% shot-noise error bars.
+        n_steps: Rotation steps in each circuit. Adds the exact curves.
+        rotation_angle: Total rotation used for the exact curves.
+
+    With both ``shots`` and ``n_steps``, a lower panel shows simulated minus
+    exact for measurement only, where the error bars are large enough to read.
     """
     path = _prepare_path(save_path)
-    fig, ax = plt.subplots(figsize=(8, 5))
-    ax.plot(measurement_counts, probabilities, "o-", linewidth=2, label="Measurement only")
-    if reset_probabilities is not None:
-        ax.plot(
-            measurement_counts,
-            reset_probabilities,
-            "s--",
-            alpha=0.7,
-            label="Measurement + reset (comparison)",
+    show_difference = shots is not None and n_steps is not None
+    if show_difference:
+        fig, (ax, ax_diff) = plt.subplots(
+            2, 1, figsize=(8, 6.5), sharex=True, gridspec_kw={"height_ratios": [2.4, 1]}
         )
-    ax.set_xlabel("Number of Intermediate Measurements")
-    ax.set_ylabel("P(|1⟩) — Transition Probability")
+    else:
+        fig, ax = plt.subplots(figsize=(8, 5))
+
+    series = [("Measurement only", probabilities, "o", MEASUREMENT_COLOR, False)]
+    if reset_probabilities is not None:
+        series.append(
+            ("Measurement + reset (comparison)", reset_probabilities, "s", RESET_COLOR, True)
+        )
+    legend_handles = []
+    for label, values, marker, color, reset in series:
+        if n_steps is not None:
+            curve_counts = range(min(measurement_counts), max(measurement_counts) + 1)
+            exact = [exact_zeno_probability(n_steps, m, rotation_angle, reset) for m in curve_counts]
+            legend_handles += ax.plot(
+                curve_counts, exact, "-", color=color, linewidth=1.5, label=f"{label}, exact"
+            )
+        points = ax.errorbar(
+            measurement_counts,
+            values,
+            yerr=None if shots is None else _error_bars(values, shots),
+            fmt=marker if n_steps is not None else f"{marker}-",
+            color=color,
+            markersize=6,
+            markeredgecolor="white",
+            markeredgewidth=0.8,
+            capsize=2.5,
+            label=label if n_steps is None else f"{label}, simulated",
+        )
+        legend_handles.append(points)
+    ax.set_ylabel("P(|1⟩)")
     ax.set_title("Quantum Zeno Effect")
-    ax.axhline(y=1.0, linestyle="--", alpha=0.5, label="Free π rotation")
-    ax.axhline(y=0.0, linestyle=":", alpha=0.5, label="Complete suppression")
     ax.set_ylim(-0.05, 1.1)
-    ax.legend()
+    ax.legend(handles=legend_handles)
     ax.grid(True, alpha=0.3)
-    plt.tight_layout()
-    plt.savefig(path, dpi=150)
+
+    if show_difference:
+        exact_at_points = [
+            exact_zeno_probability(n_steps, m, rotation_angle) for m in measurement_counts
+        ]
+        ax_diff.axhline(0, color=MEASUREMENT_COLOR, linewidth=1.5)
+        ax_diff.errorbar(
+            measurement_counts,
+            np.asarray(probabilities) - exact_at_points,
+            yerr=_error_bars(probabilities, shots),
+            fmt="o",
+            color=MEASUREMENT_COLOR,
+            markersize=6,
+            markeredgecolor="white",
+            markeredgewidth=0.8,
+            capsize=2.5,
+        )
+        ax_diff.set_ylabel("Simulated − exact")
+        ax_diff.set_title(
+            f"Measurement only, enlarged: error bars are 95% intervals from {shots} shots",
+            fontsize=10,
+        )
+        ax_diff.grid(True, alpha=0.3)
+        ax_diff.set_xlabel("Number of intermediate measurements")
+    else:
+        ax.set_xlabel("Number of intermediate measurements")
+    fig.tight_layout()
+    fig.savefig(path, dpi=150)
     plt.close(fig)
 
 
